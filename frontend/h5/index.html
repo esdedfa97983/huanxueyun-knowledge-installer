@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="/h5/assets/uni.b94c1131.css">
+
+    <meta charset="UTF-8" />
+    <script>
+      ;(function () {
+        var path = window.location.pathname
+        var query = new URLSearchParams(window.location.search || '')
+        var defaultAppId = '10001'
+        var normalizeAppId = function (value) {
+          value = value || ''
+          return /^\d+$/.test(value) ? value : ''
+        }
+        var rawAppId = query.get('app_id')
+        var currentAppId = normalizeAppId(rawAppId)
+        var storedAppId = ''
+        var referrerAppId = ''
+        try {
+          storedAppId = normalizeAppId(sessionStorage.getItem('app_id') || localStorage.getItem('app_id') || '')
+          if (document.referrer) {
+            referrerAppId = normalizeAppId(new URL(document.referrer).searchParams.get('app_id') || '')
+          }
+        } catch (e) {}
+        var targetAppId = currentAppId || referrerAppId || storedAppId || defaultAppId
+        var clearLoginCache = function () {
+          try {
+            ;['token', 'user_id', 'SET_TOKEN', 'currentPage', 'currentPageOptions'].forEach(function (key) {
+              localStorage.removeItem(key)
+              sessionStorage.removeItem(key)
+            })
+          } catch (e) {}
+        }
+        if (!currentAppId) {
+          if (localStorage.getItem('app_id') !== targetAppId) clearLoginCache()
+          query.set('app_id', targetAppId)
+          window.location.replace(path + '?' + query.toString() + window.location.hash)
+          return
+        }
+        try {
+          if (localStorage.getItem('app_id') !== targetAppId) clearLoginCache()
+          localStorage.setItem('app_id', targetAppId)
+          sessionStorage.setItem('app_id', targetAppId)
+        } catch (e) {}
+        var search = window.location.search || '?app_id=' + targetAppId
+        if (
+          path.indexOf('/h5/pages/eduadmin') === 0 ||
+          path.indexOf('/h5/pages/examination') === 0 ||
+          path.indexOf('/h5/pages/pointsMall') === 0
+        ) {
+          window.location.replace('/h5/pages/order/course' + search)
+          return
+        }
+        if (path === '/h5/pages/user/collect/subject') {
+          window.location.replace('/h5/pages/user/index' + search)
+        }
+      })()
+    </script>
+    <script>
+      var coverSupport = 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
+        CSS.supports('top: constant(a)'))
+      document.write(
+        '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
+        (coverSupport ? ', viewport-fit=cover' : '') + '" />')
+    </script>
+    <title>知识付费</title>
+    <!--preload-links-->
+    <!--app-context-->
+    <script type="module" crossorigin src="/h5/assets/index-corelogin0624.js"></script>
+    <link rel="stylesheet" href="/h5/assets/index-18458125.css">
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    
+  </body>
+</html>

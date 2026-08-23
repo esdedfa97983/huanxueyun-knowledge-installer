@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>授权中心</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#1f2937;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.wrap{max-width:960px;margin:34px auto;padding:0 18px}.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.head h1{font-size:24px;margin:0}.back{color:#2563eb;text-decoration:none}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:20px;box-shadow:0 2px 10px rgba(31,41,55,.04)}.card h2{font-size:16px;margin:0 0 14px}.row{display:flex;justify-content:space-between;gap:20px;padding:9px 0;border-bottom:1px solid #f0f2f5}.row:last-child{border-bottom:0}.label{color:#6b7280}.value{font-weight:600;text-align:right;word-break:break-all}.ok{color:#059669}.warn{color:#d97706}.textarea{width:100%;min-height:170px;border:1px solid #d1d5db;border-radius:6px;padding:10px;font:12px/1.5 monospace;resize:vertical}.btn{border:0;border-radius:6px;padding:9px 16px;background:#2563eb;color:#fff;cursor:pointer}.btn:disabled{opacity:.55;cursor:not-allowed}.hint{color:#6b7280;font-size:13px}.notice{margin:16px 0;padding:12px 14px;border-radius:7px;background:#eff6ff;color:#1e40af}.error{color:#b91c1c;margin-top:10px}.success{color:#047857;margin-top:10px}@media(max-width:700px){.grid{grid-template-columns:1fr}.head{align-items:flex-start;gap:10px;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="head"><h1>授权中心</h1><a class="back" href="./">返回后台</a></div>
+    <div class="notice">本页面只展示本机许可证绑定状态，并允许导入由授权中心签名的许可证；不会在客户站点生成或签发许可证。</div>
+    <section class="grid">
+      <div class="card"><h2>当前授权状态</h2><div id="status">正在读取…</div></div>
+      <div class="card"><h2>站点绑定</h2><div id="binding">正在读取…</div></div>
+    </section>
+    <section class="card" style="margin-top:16px"><h2>导入新许可证</h2><p class="hint">续期或更换绑定后，请从独立授权中心取得签名许可证文件内容，再粘贴到下方导入。签名、域名、机器指纹和版本范围仍由后端严格校验。</p><textarea id="license" class="textarea" placeholder="粘贴许可证 JWT 内容"></textarea><div style="margin-top:12px"><button id="import" class="btn">验证并导入</button></div><div id="message"></div></section>
+    <section class="card" style="margin-top:16px"><h2>续期说明</h2><p class="hint">当前部署为离线授权模式。续期流程是：授权中心签发新许可证 → 在此页面导入 → 后端完成签名和绑定校验。客户站点不保存签发私钥。</p></section>
+    <section class="card" style="margin-top:16px"><h2>使用说明</h2>
+      <ol>
+        <li><b>查看当前授权：</b>登录后台后点击右上角“授权中心”，页面自动读取当前许可证状态和绑定信息。</li>
+        <li><b>正常运行：</b>“运行模式”为“core_allowed”，且“校验结果”为“LICENSE_VALID”时，表示核心功能可以正常使用。</li>
+        <li><b>办理续期：</b>把站点域名、机器绑定信息和续期需求交给授权管理方，由授权管理方签发新的许可证文件。</li>
+        <li><b>导入许可证：</b>复制授权管理方提供的完整许可证 JWT，粘贴到“导入新许可证”文本框，点击“验证并导入”。成功后刷新页面确认到期时间已更新。</li>
+        <li><b>不要修改绑定信息：</b>绑定域名、站点标识和机器指纹由许可证签发时确定，不能在客户后台手工改写。</li>
+      </ol>
+      <p class="hint">注意：本页面是现有后台框架中的授权管理页面，只负责本机校验、状态展示和签名许可证导入，不负责生成许可证，也不保存授权签发私钥。</p>
+      <p class="hint">常见状态：LICENSE_VALID=授权正常；LICENSE_EXPIRED=许可证过期；LICENSE_DOMAIN_MISMATCH=域名不匹配；LICENSE_INSTANCE_MISMATCH=机器不匹配；LICENSE_SIGNATURE_INVALID=许可证签名无效。</p>
+    </section>
+  </main>
+  <script>
+    const api = '/index.php/api/license/';
+    const token = sessionStorage.getItem('zsffToken') || sessionStorage.getItem('token') || '';
+    const esc = v => String(v === null || v === undefined || v === '' ? '-' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const row = (a,b,cls='') => `<div class="row"><span class="label">${esc(a)}</span><span class="value ${cls}">${esc(b)}</span></div>`;
+    function load(){
+      fetch(api+'status',{headers:{token}}).then(r=>r.json()).then(x=>{
+        if(x.code!==1) throw new Error(x.msg||'读取失败');
+        const d=x.data||{}, b=d.details||{}, good=d.mode==='core_allowed';
+        document.getElementById('status').innerHTML=row('运行模式',d.mode,good?'ok':'warn')+row('校验结果',d.reason,good?'ok':'warn')+row('许可证引用',d.license_id||'-');
+        document.getElementById('binding').innerHTML=row('绑定域名',b.domain)+row('站点标识',b.site_app_id)+row('生效时间',b.not_before)+row('到期时间',b.expires_at)+row('许可证版本',b.revision)+row('允许离线',b.offline_allowed===true?'是':b.offline_allowed===false?'否':'-');
+      }).catch(e=>{document.getElementById('status').innerHTML='<div class="error">'+esc(e.message)+'</div>'});
+    }
+    document.getElementById('import').onclick=function(){
+      const value=document.getElementById('license').value.trim(), msg=document.getElementById('message');
+      if(!value){msg.className='error';msg.textContent='请先粘贴许可证内容';return}
+      this.disabled=true;msg.className='';msg.textContent='正在验证…';
+      fetch(api+'import',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','token':token},body:'license='+encodeURIComponent(value)}).then(r=>r.json()).then(x=>{if(x.code!==1)throw new Error(x.msg||'导入失败');msg.className='success';msg.textContent='许可证导入成功';document.getElementById('license').value='';load()}).catch(e=>{msg.className='error';msg.textContent=e.message}).finally(()=>{this.disabled=false});
+    };
+    load();
+  </script>
+</body>
+</html>

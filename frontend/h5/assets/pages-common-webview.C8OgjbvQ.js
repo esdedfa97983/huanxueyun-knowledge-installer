@@ -1,0 +1,1 @@
+import{_ as o,a as r,ak as s,o as n}from"./index-DPmPBBeP.js";const a=o({data:()=>({url:""}),onLoad(o){this.url=decodeURIComponent(o.url),console.log(this.url)}},[["render",function(o,a,t,e,l,u){const c=s;return n(),r(c,{src:l.url},null,8,["src"])}]]);export{a as default};
